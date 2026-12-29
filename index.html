@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="喜气yangyang（杨博 / firecangshu）— 独立研究者、单兵 AI 创业者。比特 ⇄ 原子 · 让生成抵达交付。论文、AI Skills、WiFi CSI 感知与低空蜂群。">
+<meta name="theme-color" content="#061525">
+<title>喜气yangyang — 比特 ⇄ 原子 · 让生成抵达交付</title>
+<!--
+  本站设计依据（DESIGN.md）：
+  - 人设锚点：比特（青 #38e1ff，生成侧：理论/Skills/数字生命）⇄ 原子（琥珀 #ffb35c，交付侧：低空蜂群/CSI 硬件/产业落地）
+  - 视觉底色：深海蓝 #030810 / #061525 / #0a1e32（沿用作者 GitHub Profile Banner 色彩系统）
+  - 审查与动效规范来源：
+    1) Impeccable (pbakaus/impeccable, Apache-2.0)：Experience 模式、craft-floor、animate 规则（brief 优先、去眉题、对比度、非对称网格、悬停不移位被悬停目标）
+    2) ui-motion (linyi-ui/ui-motion-skill)：时长曲线参数、按下态 0.97、数字滚动与千分位、指示器平滑流动
+    3) React Bits SpotlightCard (DavidHDev/react-bits)：
+       MIT + Commons Clause License, Copyright (c) 2026 David Haz。
+       作为网站内组件使用（不单独分发/售卖组件本身），完整许可声明见本仓库 LICENSE-REACT-BITS。
+-->
+<style>
+:root {
+  --bg-0: #030810;
+  --bg-1: #061525;
+  --bg-2: #0a1e32;
+  --surface: #0b1d31;
+  --surface-hover: #0f2640;
+  --line: rgba(56, 225, 255, 0.14);
+  --line-hover: rgba(56, 225, 255, 0.34);
+  /* 对比度核验：在 #0b1d31 上，正文 #e8f2fa > 13:1；次要文字 #a8c3d8 > 7.2:1；注释文字 #8aa8c0 > 5.2:1 */
+  --text: #e8f2fa;
+  --muted: #a8c3d8;
+  --subtle: #8aa8c0;
+  --accent: #38e1ff;
+  --accent-rgb: 56, 225, 255;
+  --bit: #38e1ff;
+  --atom: #ffb35c;
+  --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace;
+  /* 动效参数集中管理（ui-motion 规范：小元素 150-250ms，面板 300-450ms，禁 linear，超调 ≤ 8%） */
+  --dur-fast: 150ms;
+  --dur-ui: 220ms;
+  --dur-panel: 380ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+body[data-view="bit"] { --accent: #38e1ff; --accent-rgb: 56, 225, 255; --line: rgba(56, 225, 255, 0.16); }
+body[data-view="atom"] { --accent: #ffb35c; --accent-rgb: 255, 179, 92; --line: rgba(255, 179, 92, 0.18); --line-hover: rgba(255, 179, 92, 0.4); }
+
+* { box-sizing: border-box; }
+html { background: var(--bg-1); color: var(--text); scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: 1.7;
+  overflow-x: hidden;
+  background: radial-gradient(ellipse 85% 48% at 50% 0%, #0a1e32 0%, var(--bg-1) 58%, var(--bg-0) 100%);
+  background-attachment: fixed;
+  transition: background-color var(--dur-panel) var(--ease-out);
+}
+/* 浏览器表面细节定制（Impeccable craft-floor：选中文本、光标、滚动条、焦点环、表格数字） */
+::selection { background: rgba(var(--accent-rgb), 0.26); color: #ffffff; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-1); }
+::-webkit-scrollbar-thumb { background: #1c3b58; border-radius: 6px; border: 2px solid var(--bg-1); }
+::-webkit-scrollbar-thumb:hover { background: #2b567d; }
+a { color: var(--accent); text-decoration: none; text-underline-offset: 4px; }
+button { font-family: inherit; caret-color: var(--accent); }
+input { caret-color: var(--accent); }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+#field { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.skip-link { position: absolute; left: -9999px; top: 12px; z-index: 200; background: var(--accent); color: #04101c; padding: 8px 14px; border-radius: 8px; font-weight: 700; }
+.skip-link:focus { left: 16px; }
+
+.wrap { position: relative; z-index: 2; max-width: 1080px; margin: 0 auto; padding: 22px 28px 72px; }
+
+/* 顶栏：轻装饰，作品为主角（Experience 模式） */
+.topbar {
+  display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding-bottom: 16px; border-bottom: 1px solid rgba(143, 190, 220, 0.1);
+}
+.brand { font-weight: 750; font-size: 15px; color: var(--text); letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
+.brand .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); transition: background-color var(--dur-ui) var(--ease-out); }
+.top-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.text-link {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted);
+  padding: 7px 10px; border-radius: 8px; transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.text-link:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+.icon { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* BIT ⇄ ATOM 视角开关：指示胶囊平滑滑动，不瞬移 */
+.mode-switch { position: relative; display: inline-grid; grid-template-columns: repeat(3, 1fr); background: rgba(8, 24, 40, 0.85); border: 1px solid rgba(143, 190, 220, 0.16); border-radius: 10px; padding: 3px; }
+.mode-slider {
+  position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3);
+  background: rgba(var(--accent-rgb), 0.15); border: 1px solid rgba(var(--accent-rgb), 0.36); border-radius: 7px;
+  transform: translateX(0%);
+  transition: transform var(--dur-panel) var(--ease-out), background-color var(--dur-ui) var(--ease-out), border-color var(--dur-ui) var(--ease-out);
+}
+.mode-btn {
+  position: relative; z-index: 1; border: 0; background: transparent; color: var(--muted);
+  padding: 7px 12px; border-radius: 7px; cursor: pointer; font-size: 12.5px; font-weight: 600;
+  transition: color var(--dur-ui) var(--ease-out);
+}
+.mode-btn[aria-checked="true"] { color: var(--text); }
+.mode-btn:active { transform: scale(0.97); }
+
+.search-btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 11px; border-radius: 8px;
+  background: rgba(8, 24, 40, 0.7); color: var(--muted); border: 1px solid rgba(143, 190, 220, 0.18);
+  font-size: 12.5px; cursor: pointer; transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.search-btn:hover { border-color: rgba(var(--accent-rgb), 0.45); color: var(--text); }
+.search-btn:active { transform: scale(0.97); }
+kbd { font-family: var(--font-mono); font-size: 11px; background: rgba(255,255,255,0.07); color: var(--text); padding: 1px 5px; border-radius: 4px; }
+
+/* Hero：无眉题（Impeccable craft-floor 明确禁止 eyebrow/kicker） */
+.hero { padding: 44px 0 34px; display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 28px; align-items: center; }
+.hero h1 { margin: 0 0 10px; font-size: clamp(38px, 5.4vw, 64px); line-height: 1.08; letter-spacing: -0.025em; font-weight: 820; color: #ffffff; text-wrap: balance; max-width: 16ch; }
+.hero h1 .sub-name { display: block; font-size: 0.32em; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 0; margin-top: 12px; }
+.tagline { margin: 0 0 14px; font-size: clamp(18px, 2.2vw, 23px); font-weight: 650; color: #f2f8fd; letter-spacing: 0.01em; }
+.tagline .t-bit { color: var(--bit); }
+.tagline .t-atom { color: var(--atom); }
+.persona { color: var(--muted); font-size: 15px; max-width: 68ch; margin: 0 0 22px; }
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* 按钮：悬停时壳体不动、子元素视差微移（Impeccable hover 规则）；按下缩放 0.97（ui-motion） */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 10px;
+  font-size: 14px; font-weight: 650; text-decoration: none; cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-ui) var(--ease-out), border-color var(--dur-ui) var(--ease-out);
+}
+.btn .btn-inner { display: inline-flex; align-items: center; gap: 8px; transition: transform var(--dur-panel) var(--ease-out); }
+.btn-primary { background: var(--accent); color: #04101c; border: 1px solid transparent; }
+body[data-view="atom"] .btn-primary { color: #1a1003; }
+.btn-primary:hover .btn-inner { transform: translateX(3px); }
+.btn-ghost { background: rgba(10, 30, 50, 0.8); color: var(--text); border: 1px solid rgba(var(--accent-rgb), 0.3); }
+.btn-ghost:hover { border-color: rgba(var(--accent-rgb), 0.6); }
+.btn-ghost:hover .btn-inner { transform: translateX(3px); }
+.btn:active { transform: scale(0.97); }
+
+.hero-art { position: relative; display: flex; justify-content: center; }
+.orbit-svg { width: 214px; height: 214px; }
+.orbit-svg text { font-family: var(--font-sans); }
+
+/* 真实指标带：不套卡片，用细分割线，数字等宽滚动 */
+.metrics {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  padding: 20px 0 18px; border-top: 1px solid rgba(143, 190, 220, 0.12); border-bottom: 1px solid rgba(143, 190, 220, 0.12);
+}
+.metric-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: clamp(24px, 3vw, 32px); font-weight: 700; color: #ffffff; line-height: 1.2; }
+.metric-val .suffix { font-size: 0.5em; color: var(--accent); margin-left: 3px; }
+.metric-label { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+.metrics-note { font-size: 12px; color: var(--subtle); margin: 10px 0 0; }
+
+/* 章节标题：上方留白大于下方留白（craft-floor spacing） */
+.section { margin-top: 48px; }
+.section-title { margin: 0 0 8px; font-size: 21px; font-weight: 700; color: #ffffff; letter-spacing: -0.01em; text-wrap: balance; }
+.section-sub { margin: 0 0 20px; font-size: 13.5px; color: var(--muted); }
+
+/* SpotlightCard 光斑层：绝对定位脱离 Grid/文档流，绝不挤占布局 */
+.rb-light, .rb-edge { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; }
+.rb-light { z-index: -1; }
+.rb-edge {
+  z-index: 1; padding: 1px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* 论文列表：细分割线，不套卡片框 */
+.paper-list { border-top: 1px solid rgba(143, 190, 220, 0.14); }
+.paper-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center;
+  padding: 16px 4px; color: inherit; border-bottom: 1px solid rgba(143, 190, 220, 0.1);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.paper-row:hover { background: rgba(255, 255, 255, 0.025); }
+.paper-row strong { display: block; font-size: 15px; font-weight: 650; color: #f0f7fc; margin-bottom: 3px; transition: transform var(--dur-ui) var(--ease-out); }
+.paper-row:hover strong { transform: translateX(3px); }
+.paper-row small { color: var(--muted); font-size: 13px; }
+.doi-link { font-family: var(--font-mono); font-size: 12px; color: var(--accent); white-space: nowrap; }
+
+/* 非对称 Bento 作品网格（Impeccable：拒绝同尺寸 icon+heading+text 网格） */
+.bento { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 14px; }
+.card {
+  position: relative; isolation: isolate; overflow: hidden;
+  grid-column: span 2;
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: linear-gradient(180deg, rgba(13, 35, 58, 0.9) 0%, rgba(8, 24, 40, 0.95) 100%);
+  border: 1px solid rgba(var(--accent-rgb), 0.14);
+  border-radius: 14px; padding: 20px;
+  text-decoration: none; color: inherit;
+  transition: border-color var(--dur-ui) var(--ease-out), opacity var(--dur-panel) var(--ease-out), background-color var(--dur-panel) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+/* 重点作品大卡跨 4 列并带真实封面，让作品本身当主角 */
+.card--feature { grid-column: span 4; }
+.card--wide { grid-column: span 3; }
+/* SpotlightCard 原版层级结构（光斑层在内容下方 z-index:-1） */
+.card > .content { position: relative; z-index: 2; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 12px; color: var(--muted); }
+.side-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+.side-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--bit); }
+.side-tag[data-side="atom"]::before { background: var(--atom); }
+.side-tag[data-side="bit"] { color: #8ceaff; }
+.side-tag[data-side="atom"] { color: #ffc87d; }
+.card-arrow { transition: transform var(--dur-ui) var(--ease-out); color: var(--subtle); display: inline-flex; }
+.card:hover .card-arrow { transform: translate(3px, -3px); color: var(--accent); }
+.card h3 { margin: 0 0 6px; font-size: 17px; font-weight: 700; color: #ffffff; text-wrap: balance; }
+.card--feature h3 { font-size: 22px; }
+.repo-slug { font-family: var(--font-mono); font-size: 12px; color: var(--subtle); display: block; margin-bottom: 10px; }
+.card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.65; }
+.card-foot { margin-top: 14px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12px; color: var(--accent); }
+.cover-img { width: 100%; height: 168px; object-fit: cover; border-radius: 9px; border: 1px solid rgba(255,255,255,0.07); margin-bottom: 14px; display: block; background: #061525; }
+/* BIT / ATOM 视角切换：非该侧卡片连续淡化而非 display 硬切 */
+.card.dimmed { opacity: 0.26; }
+.card.dimmed:hover { opacity: 0.85; }
+
+/* 完整索引 <details> 折叠：展开有高度过渡感，箭头同步旋转 */
+details.more {
+  margin-top: 26px; border-top: 1px solid rgba(143, 190, 220, 0.14); border-bottom: 1px solid rgba(143, 190, 220, 0.14);
+  padding: 4px 0;
+}
+details.more summary {
+  list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+  padding: 13px 2px; font-size: 14px; font-weight: 600; color: var(--text);
+}
+details.more summary::-webkit-details-marker { display: none; }
+details.more summary .icon { transition: transform var(--dur-ui) var(--ease-out); color: var(--muted); }
+details.more[open] summary .icon { transform: rotate(180deg); }
+details.more summary:hover { color: var(--accent); }
+.more-body { padding: 6px 2px 18px; }
+.more-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.more-table td { padding: 8px 10px 8px 0; border-bottom: 1px solid rgba(143, 190, 220, 0.08); color: var(--muted); }
+.more-table td:first-child { color: var(--text); width: 38%; font-family: var(--font-mono); font-size: 12px; }
+.more-table a { text-decoration: none; }
+.more-table a:hover { text-decoration: underline; }
+
+footer { margin-top: 54px; padding-top: 20px; border-top: 1px solid rgba(143, 190, 220, 0.12); font-size: 12.5px; color: var(--muted); line-height: 1.9; }
+footer a { color: var(--subtle); text-decoration: underline; text-underline-offset: 3px; }
+footer a:hover { color: var(--text); }
+.signoff { font-family: var(--font-mono); font-size: 12.5px; color: var(--subtle); margin-bottom: 8px; }
+
+/* Command Palette 搜索弹窗：打开有来源、关闭焦点还给触发按钮 */
+.palette-backdrop {
+  position: fixed; inset: 0; z-index: 100; background: rgba(3, 8, 16, 0.6); backdrop-filter: blur(4px);
+  display: none; align-items: flex-start; justify-content: center; padding-top: 14vh;
+  opacity: 0; transition: opacity var(--dur-ui) var(--ease-out);
+}
+.palette-backdrop.open { display: flex; opacity: 1; }
+.palette {
+  width: min(560px, 92vw); background: #0c2238; border: 1px solid rgba(var(--accent-rgb), 0.36);
+  border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+  transform: translateY(-8px); transition: transform var(--dur-panel) var(--ease-out);
+}
+.palette-backdrop.open .palette { transform: translateY(0); }
+.palette input { width: 100%; border: 0; outline: none; background: transparent; color: #ffffff; padding: 16px 18px; font-size: 15px; border-bottom: 1px solid rgba(143, 190, 220, 0.16); }
+.palette input::placeholder { color: var(--subtle); }
+.palette-list { max-height: 330px; overflow-y: auto; padding: 6px; }
+.p-item { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 13.5px; color: var(--text); }
+.p-item.active { background: rgba(var(--accent-rgb), 0.15); color: #ffffff; }
+.p-item small { color: var(--subtle); font-size: 11.5px; }
+
+@media (max-width: 900px) {
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card, .card--wide, .card--feature { grid-column: span 1; }
+  .card--feature { grid-column: span 2; }
+  .hero { grid-template-columns: 1fr; }
+  .hero-art { display: none; }
+  .metrics { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 16px 18px 50px; }
+  .bento { grid-template-columns: 1fr; }
+  .card--feature { grid-column: span 1; }
+  .hero h1 .sub-name { display: block; margin-left: 0; margin-top: 6px; }
+  .paper-row { grid-template-columns: 1fr; gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.12s !important; transition-property: opacity, color, background-color, border-color !important; }
+}
+</style>
+</head>
+<body data-view="all">
+<a class="skip-link" href="#works">跳到作品列表</a>
+<canvas id="field" aria-hidden="true"></canvas>
+
+<div class="wrap">
+  <nav class="topbar" aria-label="主导航">
+    <div class="brand"><span class="dot"></span>喜气yangyang</div>
+    <div class="top-actions">
+      <div class="mode-switch" id="modeSwitch" role="radiogroup" aria-label="作品视角切换">
+        <div class="mode-slider" id="modeSlider"></div>
+        <button class="mode-btn" role="radio" aria-checked="true" data-mode="all">循环</button>
+        <button class="mode-btn" role="radio" aria-checked="false" data-mode="bit">比特</button>
+        <button class="mode-btn" role="radio" aria-checked="false" data-mode="atom">原子</button>
+      </div>
+      <button class="search-btn" id="openPalette" aria-label="打开作品搜索">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        搜索 <kbd>Ctrl K</kbd>
+      </button>
+      <a class="text-link" href="https://github.com/firecangshu" target="_blank" rel="noopener">GitHub</a>
+      <a class="text-link" href="https://modelscope.cn/profile/firecangshu" target="_blank" rel="noopener">魔搭</a>
+    </div>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <div>
+        <h1>喜气yangyang<span class="sub-name">杨博 · firecangshu</span></h1>
+        <p class="tagline"><span class="t-bit">比特</span> ⇄ <span class="t-atom">原子</span> · 让生成抵达交付</p>
+        <p class="persona" id="personaText">独立研究者 / 单兵 AI 创业者。写论文，也造能跑起来的 AI Skills；做 WiFi CSI 感知与低空蜂群，也做数字生命。研究智能生成的「比特」，更追问它如何落进真实的「原子」世界。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/firecangshu?tab=repositories&type=source" target="_blank" rel="noopener"><span class="btn-inner">查看原创仓库
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </span></a>
+          <a class="btn btn-ghost" href="https://modelscope.cn/profile/firecangshu" target="_blank" rel="noopener"><span class="btn-inner">魔搭作品主页
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
+          </span></a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg class="orbit-svg" viewBox="0 0 224 224" fill="none">
+          <circle cx="112" cy="112" r="98" stroke="#38e1ff" stroke-opacity="0.18" stroke-dasharray="3 6"/>
+          <circle cx="112" cy="112" r="70" stroke="#ffb35c" stroke-opacity="0.2"/>
+          <path d="M46 112 A66 66 0 0 1 178 112" stroke="#38e1ff" stroke-width="2.4" fill="none" opacity="0.85"/>
+          <path d="M178 112 A66 66 0 0 1 46 112" stroke="#ffb35c" stroke-width="2.4" fill="none" opacity="0.85"/>
+          <g class="orbit-nodes">
+            <circle cx="112" cy="14" r="5" fill="#38e1ff"/>
+            <circle cx="196" cy="64" r="4" fill="#ffb35c"/>
+            <circle cx="112" cy="210" r="5" fill="#38e1ff"/>
+            <circle cx="28" cy="160" r="4" fill="#ffb35c"/>
+          </g>
+          <circle cx="112" cy="112" r="44" fill="#061525" stroke="#38e1ff" stroke-opacity="0.3"/>
+          <text x="112" y="109" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">比特 ⇄ 原子</text>
+          <text x="112" y="129" text-anchor="middle" font-size="10" fill="#8aa8c0">BIT / ATOM</text>
+        </svg>
+      </div>
+    </header>
+
+    <section aria-label="关键指标">
+      <div class="metrics">
+        <div><div class="metric-val"><span class="count" data-to="4">4</span></div><div class="metric-label">预印本论文（含 Zenodo DOI）</div></div>
+        <div><div class="metric-val"><span class="count" data-to="29">29</span></div><div class="metric-label">GitHub 原创公开仓库</div></div>
+        <div><div class="metric-val"><span class="count" data-to="1338">1,338</span></div><div class="metric-label">魔搭作品累计下载</div></div>
+        <div><div class="metric-val"><span class="count" data-to="25840">25,840</span></div><div class="metric-label">魔搭作品累计访问</div></div>
+      </div>
+      <p class="metrics-note">口径说明：GitHub 共 71 个公开仓库，其中 42 个为学习 Fork（Lean 形式化 10 个、经典游戏 32 个），故原创计 29 个；魔搭下载与访问数据取自本人 2026 年度贡献报告（截至 2026-12-29）。</p>
+    </section>
+
+    <section class="section" id="papers" aria-labelledby="papersTitle">
+      <h2 class="section-title" id="papersTitle">论文与研究</h2>
+      <p class="section-sub">中英双语预印本，开放获取（CC-BY-4.0，以各仓库许可为准）。</p>
+      <div class="paper-list">
+        <a class="paper-row" href="https://doi.org/10.5281/zenodo.25654858" target="_blank" rel="noopener"><span class="rb-light" aria-hidden="true"></span><div><strong>比特—原子双向自适应递归主动生成理论（V6）</strong><small>跨域生成、现实交付与超前反哺的全生命周期框架（中英双语）</small></div>
+          <span class="doi-link">10.5281/zenodo.25654858</span>
+        </a>
+        <a class="paper-row" href="https://doi.org/10.5281/zenodo.22065374" target="_blank" rel="noopener"><span class="rb-light" aria-hidden="true"></span><div><strong>多模态大模型智能体与 WiFi CSI 感知融合的通用技术框架（v1.3）</strong><small>从事件检测到智能决策 · 立场论文</small></div>
+          <span class="doi-link">10.5281/zenodo.22065374</span>
+        </a>
+        <a class="paper-row" href="https://doi.org/10.5281/zenodo.23449654" target="_blank" rel="noopener"><span class="rb-light" aria-hidden="true"></span><div><strong>串联电池组被动自均化的结构定理</strong><small>符号锁定、一阶饱和律与线性化稳定性（中英双语）</small></div>
+          <span class="doi-link">10.5281/zenodo.23449654</span>
+        </a>
+        <a class="paper-row" href="https://github.com/firecangshu/passive-self-heating-equalizer" target="_blank" rel="noopener"><span class="rb-light" aria-hidden="true"></span><div><strong>被动自发热是天然均衡器</strong><small>低温钠电串联 PACK 一致性拉平的定量刻画、能力边界与收益曲面</small></div>
+          <span class="doi-link">GitHub 仓库</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" id="works" aria-labelledby="worksTitle">
+      <h2 class="section-title" id="worksTitle">代表作</h2>
+      <p class="section-sub" id="worksSub">鼠标划过作品看光斑与代号解码；用右上角「比特 / 原子」切换作品归属视角。</p>
+      <div class="bento" id="bento"></div>
+
+      <details class="more">
+        <summary>
+          <span>查看全部 29 个原创仓库索引（含 AI Skills 完整列表）</span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </summary>
+        <div class="more-body">
+          <table class="more-table" id="allTable"><tbody></tbody></table>
+          <p style="font-size:12.5px;color:var(--subtle);margin:12px 0 0;">其余 42 个 Fork 仓库为学习用途：<a href="https://github.com/firecangshu?tab=repositories&type=fork" target="_blank" rel="noopener">查看 Fork 列表</a>。部分研发中项目（如 guardgoose-core 2.0 引擎）暂未公开源码。</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <div class="signoff">A blessing in disguise.</div>
+    <div>杨博（firecangshu）· 联系与交流：<a href="https://github.com/firecangshu" target="_blank" rel="noopener">GitHub</a> · <a href="https://modelscope.cn/profile/firecangshu" target="_blank" rel="noopener">魔搭社区主页</a> · <a href="mailto:15703456@qq.com">Email</a></div>
+    <div style="margin-top:6px;color:var(--subtle);">交互与动效参考并致谢：SpotlightCard 移植自 <a href="https://github.com/DavidHDev/react-bits" target="_blank" rel="noopener">React Bits</a>（MIT + Commons Clause，Copyright (c) 2026 David Haz）；审查规则参考 Impeccable（Apache-2.0）与 ui-motion-skill。</div>
+  </footer>
+</div>
+
+<div class="palette-backdrop" id="paletteBackdrop">
+  <div class="palette" role="dialog" aria-modal="true" aria-label="搜索作品">
+    <input id="paletteInput" type="text" placeholder="输入作品名或关键词，如：CSI、专利、论文、蜂群、炁灵…" autocomplete="off">
+    <div class="palette-list" id="paletteList"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   作品数据：全部来自本人公开仓库与魔搭公开数据，无虚构标签
+   side: bit = 比特（理论/Skills/数字生成），atom = 原子（低空/CSI/线下落地）
+   ========================================================================= */
+const PAPERS = [
+  { title: "比特—原子双向自适应递归主动生成理论", sub: "论文 · DOI 10.5281/zenodo.25654858", url: "https://doi.org/10.5281/zenodo.25654858" },
+  { title: "多模态大模型 × WiFi CSI 感知框架", sub: "论文 · DOI 10.5281/zenodo.22065374", url: "https://doi.org/10.5281/zenodo.22065374" },
+  { title: "串联电池组被动自均化定理", sub: "论文 · DOI 10.5281/zenodo.23449654", url: "https://doi.org/10.5281/zenodo.23449654" },
+  { title: "被动自发热是天然均衡器", sub: "论文 · GitHub", url: "https://github.com/firecangshu/passive-self-heating-equalizer" }
+];
+
+const WORKS = [
+  { name: "黑客松路演魔术师", repo: "hackathon-roadshow-magician", side: "bit", tag: "AI Skills · Web 应用", layout: "card--feature", cover: "assets/showcase-styles.png", desc: "上传源码或文档，一键生成 4+1 种视觉风格、19 种竞赛级路演产物。已部署为魔搭创空间可直接在线体验。", url: "https://modelscope.cn/studios/firecangshu/hackathon-roadshow-magician", metric: "魔搭创空间 · 25,009 次访问" },
+  { name: "本地专利撰写 Skill", repo: "local-patent-drafting", side: "bit", tag: "AI Skills", layout: "card", desc: "本地优先的专利申请文件生成，数据不出本机。另有 13 人全流程专家团版本。", url: "https://modelscope.cn/skills/firecangshu/local-patent-drafting", metric: "魔搭技能 · 922 次下载" },
+  { name: "鹅在 GuardGoose", repo: "guardgoose", side: "atom", tag: "WiFi CSI 感知", layout: "card--wide", desc: "非接触式独居老人居家安全守护，不穿戴设备、不用摄像头，读懂 WiFi 信道状态信息。", url: "https://github.com/firecangshu/guardgoose", metric: "GitHub · MIT · Python" },
+  { name: "炁灵 QILING", repo: "qi-spirit", side: "bit", tag: "数字生命", layout: "card--wide", desc: "音频驱动的数字生命：约 9000 个粒子构成的数字生物，纯前端单文件即可运行。", url: "https://github.com/firecangshu/qi-spirit", metric: "GitHub · HTML / WebGL" },
+  { name: "朝凤 Phoenix Swarm", repo: "phoenix-swarm", side: "atom", tag: "低空蜂群", layout: "card", desc: "面向低空经济的感知—决策一体化多无人机 AI 智能体系统，附六大低空场景数字孪生演示。", url: "https://github.com/firecangshu/phoenix-swarm-demo", metric: "GitHub · 多无人机" },
+  { name: "踏歌行智策通", repo: "zhicetong", side: "atom", tag: "文旅产业", layout: "card", desc: "文旅项目战略定位辅助智能体。", url: "https://github.com/firecangshu/zhicetong", metric: "GitHub · JavaScript" },
+  { name: "专利智多星专家团", repo: "patent-expert-team", side: "bit", tag: "AI Skills", layout: "card", desc: "13 人 AI 专家团覆盖发明专利全流程与 CNIPA 格式合规。", url: "https://github.com/firecangshu/patent-expert-team", metric: "GitHub · Python" },
+  { name: "秦叔宝 Skill 质检员", repo: "qinshuba-skill-inspector", side: "bit", tag: "AI Skills", layout: "card--wide", desc: "Skill 上线前质检与改进，一键推送到 SkillHub。", url: "https://github.com/firecangshu/qinshuba-skill-inspector", metric: "GitHub · MIT" },
+  { name: "我恨弼马温", repo: "Ihatemonkey", side: "atom", tag: "互动游戏", layout: "card--wide", desc: "西游题材轻量整理 H5 游戏：蟠桃园、凌霄宝殿、兜率宫。", url: "https://github.com/firecangshu/Ihatemonkey", metric: "GitHub · H5 游戏" }
+];
+
+// 全部 29 个非 Fork 公开原创仓库（与 GitHub 公开检索核对一致）
+const ALL_REPOS = [
+  ["hackathon-roadshow-magician", "AI Skills", "https://github.com/firecangshu/hackathon-roadshow-magician"],
+  ["patent-expert-team", "AI Skills · 13 人专利专家团", "https://github.com/firecangshu/patent-expert-team"],
+  ["qinshuba-skill-inspector", "AI Skills · 秦叔宝质检员", "https://github.com/firecangshu/qinshuba-skill-inspector"],
+  ["ai-events-scout", "AI Skills · 赛事雷达", "https://github.com/firecangshu/ai-events-scout"],
+  ["cyber-geo-pro", "AI Skills · GEO 诊断", "https://github.com/firecangshu/cyber-geo-pro"],
+  ["recruit-poster-generator", "AI Skills · 招募海报", "https://github.com/firecangshu/recruit-poster-generator"],
+  ["project-handover-kit", "AI Skills · IRY 项目交接", "https://github.com/firecangshu/project-handover-kit"],
+  ["golden-idea", "AI Skills · 金点子系统", "https://github.com/firecangshu/golden-idea"],
+  ["johari-prompt-coach-", "AI Skills · 乔哈里提示词教练", "https://github.com/firecangshu/johari-prompt-coach-"],
+  ["gpqs-standard", "AI Skills · 通用项目质量评估标准", "https://github.com/firecangshu/gpqs-standard"],
+  ["chishenme-skill", "AI Skills · 吃什么决策", "https://github.com/firecangshu/chishenme-skill"],
+  ["chishenme", "产品应用 · AI 饭点选择器", "https://github.com/firecangshu/chishenme"],
+  ["chishenme-web", "参赛 Demo · 吃什么网页版", "https://github.com/firecangshu/chishenme-web"],
+  ["AI-fusang", "开发者工具 · 扶桑树代码可视化", "https://github.com/firecangshu/AI-fusang"],
+  ["guardgoose", "CSI 感知 · 护院鹅居家守护", "https://github.com/firecangshu/guardgoose"],
+  ["phoenix-swarm", "低空蜂群 · 多无人机系统", "https://github.com/firecangshu/phoenix-swarm"],
+  ["phoenix-swarm-demo", "低空蜂群 · 数字孪生演示", "https://github.com/firecangshu/phoenix-swarm-demo"],
+  ["fire-demo-web", "低空消防 · 3D 围合救援演示", "https://github.com/firecangshu/fire-demo-web"],
+  ["zhicetong", "产业产品 · 踏歌行智策通", "https://github.com/firecangshu/zhicetong"],
+  ["yushan-tongxing-demo", "参赛 Demo · 社工智能工作台", "https://github.com/firecangshu/yushan-tongxing-demo"],
+  ["yangyangworkbench", "个人工具 · 杨杨的工作台", "https://github.com/firecangshu/yangyangworkbench"],
+  ["qi-spirit", "数字生命 · 炁灵 QILING", "https://github.com/firecangshu/qi-spirit"],
+  ["Ihatemonkey", "互动游戏 · 我恨弼马温", "https://github.com/firecangshu/Ihatemonkey"],
+  ["funnyhouse", "占位仓库 · 超越光锥（暂未填充代码）", "https://github.com/firecangshu/funnyhouse"],
+  ["bit-atom-lifecycle-framework", "论文 · 比特—原子生命周期", "https://github.com/firecangshu/bit-atom-lifecycle-framework"],
+  ["multimodal-llm-csi-sensing-framework", "论文 · LLM 与 CSI 融合框架", "https://github.com/firecangshu/multimodal-llm-csi-sensing-framework"],
+  ["passive-self-homogenization", "论文 · 电池被动自均化", "https://github.com/firecangshu/passive-self-homogenization"],
+  ["passive-self-heating-equalizer", "论文 · 自发热天然均衡器", "https://github.com/firecangshu/passive-self-heating-equalizer"],
+  ["firecangshu (个人索引 README)", "个人主页仓库", "https://github.com/firecangshu/firecangshu"]
+];
+
+// 渲染 Bento 卡片
+const arrowSvg = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+document.getElementById('bento').innerHTML = WORKS.map(w => `
+  <a class="card ${w.layout}" data-side="${w.side}" data-slug="${w.repo}" href="${w.url}" target="_blank" rel="noopener">
+    <span class="rb-light" aria-hidden="true"></span>
+    <span class="rb-edge" aria-hidden="true"></span>
+    <div class="content">
+      <div>
+        ${w.cover ? `<img class="cover-img" src="${w.cover}" alt="${w.name} 四种视觉风格真实效果" loading="lazy">` : ''}
+        <div class="card-head">
+          <span class="side-tag" data-side="${w.side}">${w.tag}</span>
+          <span class="card-arrow">${arrowSvg}</span>
+        </div>
+        <h3>${w.name}</h3>
+        <span class="repo-slug decode" data-text="${w.repo}">${w.repo}</span>
+        <p>${w.desc}</p>
+      </div>
+      <div class="card-foot">${w.metric}</div>
+    </div>
+  </a>`).join('');
+
+document.querySelector('#allTable tbody').innerHTML = ALL_REPOS.map(r =>
+  `<tr><td><a href="${r[2]}" target="_blank" rel="noopener">${r[0]}</a></td><td>${r[1]}</td></tr>`
+).join('');
+
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+let viewMode = 'all';
+
+/* =========================================================================
+   1) BIT ⇄ ATOM 视角切换：指示胶囊平滑流动 + 作品归属连续淡化
+   模拟交互类型：分段开关滑块过渡（ui-motion 指示器要流过去，不要瞬移）
+   ========================================================================= */
+const MODE_DESC = {
+  all: { sub: "鼠标划过作品看光斑与代号解码；用右上角「比特 / 原子」切换作品归属视角。", persona: "独立研究者 / 单兵 AI 创业者。写论文，也造能跑起来的 AI Skills；做 WiFi CSI 感知与低空蜂群，也做数字生命。研究智能生成的「比特」，更追问它如何落进真实的「原子」世界。" },
+  bit: { sub: "当前视角：比特（生成侧）—— 理论框架、AI Skills、代码工具与数字生命。非该侧作品已淡化，仍可点击查看。", persona: "比特侧聚焦「怎么生成」：用可复现的算法、Skill 工作流与粒子系统，把想法和代码变成可用的智能。" },
+  atom: { sub: "当前视角：原子（交付侧）—— 低空蜂群、WiFi CSI 硬件感知、文旅与线下体验。非该侧作品已淡化，仍可点击查看。", persona: "原子侧聚焦「怎么落地」：让算法离开屏幕，进入 WiFi 信号、无人机机群与真实产业场景，接受物理世界的检验。" }
+};
+const modeButtons = [...document.querySelectorAll('.mode-btn')];
+const slider = document.getElementById('modeSlider');
+function setMode(mode) {
+  viewMode = mode;
+  document.body.dataset.view = mode === 'all' ? 'all' : mode;
+  const idx = ['all', 'bit', 'atom'].indexOf(mode);
+  // 胶囊平移用百分比（0% / 100% / 200%）
+  slider.style.transform = `translateX(${idx * 100}%)`;
+  modeButtons.forEach((b, i) => b.setAttribute('aria-checked', String(i === idx)));
+  document.getElementById('personaText').textContent = MODE_DESC[mode].persona;
+  document.getElementById('worksSub').textContent = MODE_DESC[mode].sub;
+  document.querySelectorAll('.card').forEach(c => {
+    c.classList.toggle('dimmed', mode !== 'all' && c.dataset.side !== mode);
+  });
+}
+modeButtons.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+// 键盘左右键切换 radio 组
+document.getElementById('modeSwitch').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  e.preventDefault();
+  const cur = ['all', 'bit', 'atom'].indexOf(viewMode);
+  const next = (cur + (e.key === 'ArrowRight' ? 1 : -1) + 3) % 3;
+  setMode(['all', 'bit', 'atom'][next]);
+  modeButtons[next].focus();
+});
+
+/* =========================================================================
+   2) 数字千分位滚动（进入视口只播一次，先快后慢，尊重减少动效设置）
+   模拟交互类型：统计数字从旧值/0 连续滚到新值（ui-motion「数字变化要滚着变」）
+   ========================================================================= */
+const counters = document.querySelectorAll('.count');
+if (!reduceMotion) {
+  counters.forEach(el => { el.textContent = '0'; });
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      io.unobserve(en.target);
+      const el = en.target;
+      const target = Number(el.dataset.to);
+      const dur = 650;
+      const start = performance.now();
+      const step = now => {
+        const p = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(target * eased).toLocaleString('en-US');
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }, { threshold: 0.4 });
+  counters.forEach(el => io.observe(el));
+} else {
+  counters.forEach(el => { el.textContent = Number(el.dataset.to).toLocaleString('en-US'); });
+}
+
+/* =========================================================================
+   3) SpotlightCard 原版引擎移植（原生 JS 实现，零第三方依赖）
+   Source: DavidHDev/react-bits — SpotlightCard
+   MIT + Commons Clause License, Copyright (c) 2026 David Haz
+   用于本站作品卡组件；完整许可证文本见仓库根目录 LICENSE-REACT-BITS。
+   模拟交互类型：光标光斑跟随 + 邻近衰减 + 按下光强增强（flare），青=比特、琥珀=原子
+   ========================================================================= */
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+function falloff(color, softness) {
+  const soft = clamp(softness, 0, 1);
+  const core = Math.pow(1 - soft, 1.5) * 0.85;
+  const stop = (alpha, at) => `color-mix(in srgb, ${color} ${(alpha * 100).toFixed(2)}%, transparent) ${(at * 100).toFixed(2)}%`;
+  const list = [stop(1, 0)];
+  for (let i = 0; i <= 14; i++) {
+    const t = core + ((1 - core) * i) / 14;
+    const g = (t - core) / (1 - core);
+    const smooth = 1 - g * g * (3 - 2 * g);
+    const glow = Math.exp(-4.6 * g * g) * (1 - Math.pow(g, 6));
+    list.push(stop(smooth + (glow - smooth) * soft, t));
+  }
+  return list.join(', ');
+}
+function attachSpotlight(root, colorHex, opts = {}) {
+  const light = root.querySelector('.rb-light');
+  const edge = root.querySelector('.rb-edge');
+  if (!light) return;
+  const settings = {
+    fill: falloff(colorHex, opts.softness ?? 0.72),
+    edge: falloff(colorHex, 1),
+    size: opts.size || 250,
+    intensity: opts.intensity ?? 0.14,
+    borderGlow: opts.borderGlow ?? 0.5,
+    proximity: 80,
+    smoothing: 0.3
+  };
+  const state = { x: 0, y: 0, presence: 0, flare: 0, pressed: false };
+  const pointer = { x: 0, y: 0, active: false };
+  let focus = null, raf = 0, last = 0, alive = true;
+
+  function paint() {
+    const size = settings.size * (1 + 0.2 * state.flare);
+    const boost = 1 + 0.7 * state.flare;
+    light.style.background = `radial-gradient(circle ${size.toFixed(1)}px at ${state.x.toFixed(1)}px ${state.y.toFixed(1)}px, ${settings.fill})`;
+    light.style.opacity = String(Math.min(1, state.presence * settings.intensity * boost));
+    if (edge) {
+      edge.style.background = `radial-gradient(circle ${(size * 0.6).toFixed(1)}px at ${state.x.toFixed(1)}px ${state.y.toFixed(1)}px, ${settings.edge})`;
+      edge.style.opacity = String(Math.min(1, state.presence * settings.borderGlow * boost));
+    }
+  }
+  function tick(now) {
+    raf = 0;
+    if (!alive) return;
+    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+    last = now;
+    const rect = root.getBoundingClientRect();
+    let tx = state.x, ty = state.y, target = 0;
+    if (focus && root.contains(focus)) {
+      const box = focus.getBoundingClientRect();
+      tx = box.left + box.width / 2 - rect.left;
+      ty = box.top + box.height / 2 - rect.top;
+      target = 1;
+    } else if (pointer.active) {
+      tx = pointer.x - rect.left; ty = pointer.y - rect.top;
+      const gap = Math.hypot(Math.max(0, -tx, tx - rect.width), Math.max(0, -ty, ty - rect.height));
+      if (gap === 0) target = 1;
+      else target = Math.max(0, 1 - gap / settings.proximity) ** 2;
+    }
+    if (state.presence < 0.02 && target > 0) { state.x = tx; state.y = ty; }
+    const follow = reduceMotion ? 1 : 1 - Math.exp(-dt / (0.015 + settings.smoothing * 0.22));
+    state.x += (tx - state.x) * follow;
+    state.y += (ty - state.y) * follow;
+    const fade = reduceMotion ? 1 : 1 - Math.exp(-dt / (target > state.presence ? 0.1 : 0.32));
+    state.presence += (target - state.presence) * fade;
+    if (Math.abs(target - state.presence) < 0.002) state.presence = target;
+    const press = state.pressed && !reduceMotion ? 1 : 0;
+    state.flare += (press - state.flare) * (1 - Math.exp(-dt / (press ? 0.05 : 0.28)));
+    if (Math.abs(press - state.flare) < 0.002) state.flare = press;
+    paint();
+    const moving = Math.abs(tx - state.x) > 0.1 || Math.abs(ty - state.y) > 0.1;
+    if (!(!moving && state.presence === target && state.flare === press)) raf = requestAnimationFrame(tick);
+  }
+  const wake = () => { if (!raf && alive) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+  root.addEventListener('pointermove', e => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true; wake(); });
+  root.addEventListener('pointerleave', () => { pointer.active = false; wake(); });
+  root.addEventListener('pointerdown', e => { state.pressed = true; pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true; wake(); });
+  window.addEventListener('pointerup', () => { if (state.pressed) { state.pressed = false; wake(); } });
+  root.addEventListener('focusin', () => { focus = root; wake(); });
+  root.addEventListener('focusout', () => { focus = null; wake(); });
+}
+
+document.querySelectorAll('.card').forEach(card => {
+  const isAtom = card.dataset.side === 'atom';
+  attachSpotlight(card, isAtom ? '#ffb35c' : '#38e1ff', { intensity: 0.13, borderGlow: 0.48, size: isAtom ? 270 : 250 });
+});
+// 论文行也套用低强度青色光斑，保持同一材质语言
+document.querySelectorAll('.paper-row').forEach(row => {
+  row.style.position = 'relative';
+  row.style.isolation = 'isolate';
+  attachSpotlight(row, '#38e1ff', { intensity: 0.07, borderGlow: 0, size: 320 });
+});
+
+/* =========================================================================
+   4) 真实仓库代号乱码解码（仅对英文 repo slug，中文标题保持可读）
+   模拟交互类型：悬停文字逐字符解码归位（React Bits LetterGlitch 思路，限真实代码文本）
+   ========================================================================= */
+if (finePointer && !reduceMotion) {
+  const CHARS = "01abcdefλΔΣΦΨ";
+  document.querySelectorAll('.decode').forEach(el => {
+    const orig = el.dataset.text;
+    let timer = null;
+    el.closest('.card').addEventListener('mouseenter', () => {
+      if (timer) clearInterval(timer);
+      let frame = 0;
+      timer = setInterval(() => {
+        const p = frame / 16;
+        el.textContent = orig.split('').map((ch, idx) => idx / orig.length < p ? ch : CHARS[Math.floor(Math.random() * CHARS.length)]).join('');
+        frame++;
+        if (frame > 16) { clearInterval(timer); el.textContent = orig; }
+      }, 26);
+    });
+  });
+}
+
+/* =========================================================================
+   5) 背景轨道粒子引力场：隐藏或离开首屏时暂停 RAF（Impeccable 性能规则）
+   ========================================================================= */
+const canvas = document.getElementById('field');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2), fieldVisible = true, rafField = 0, t = 0;
+const mxObj = { x: -999, y: -999 };
+window.addEventListener('pointermove', e => { mxObj.x = e.clientX; mxObj.y = e.clientY; }, { passive: true });
+const nodes = [];
+for (let i = 0; i < 42; i++) {
+  nodes.push({ side: i % 3 === 0 ? 'atom' : 'bit', angle: (i / 42) * Math.PI * 4, speed: (0.001 + (i % 7) * 0.00022) * (i % 3 === 0 ? -1 : 1), r: 170 + (i % 9) * 38, size: 1.5 + (i % 3) * 0.6, ox: 0, oy: 0 });
+}
+function resize() {
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize); resize();
+function drawField() {
+  rafField = 0;
+  if (!fieldVisible || document.hidden) return;
+  ctx.clearRect(0, 0, W, H);
+  t += 1;
+  const cx = W * 0.72, cy = H * 0.26;
+  const pts = nodes.map(n => {
+    const a = n.angle + t * n.speed * 12;
+    let x = cx + Math.cos(a) * n.r * 1.5, y = cy + Math.sin(a) * n.r * 0.7;
+    const dx = mxObj.x - x, dy = mxObj.y - y, dist = Math.hypot(dx, dy);
+    let tx = 0, ty = 0;
+    if (finePointer && dist < 250 && dist > 1) { const f = (1 - dist / 250) * 18; tx = dx / dist * f; ty = (mxObj.y - y) / dist * f; }
+    n.ox += (tx - n.ox) * 0.08; n.oy += (ty - n.oy) * 0.08;
+    x += n.ox; y += n.oy;
+    const active = viewMode === 'all' || (viewMode === 'atom' && n.side === 'atom') || (viewMode === 'bit' && n.side === 'bit');
+    return { x, y, side: n.side, active, size: n.size };
+  });
+  for (let i = 0; i < pts.length; i++) {
+    for (let j = i + 1; j < pts.length; j++) {
+      const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+      if (d < 125) { ctx.strokeStyle = `rgba(${viewMode === 'atom' ? '255,179,92' : '56,225,255'},${(1 - d / 125) * 0.08})`; ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y); ctx.stroke(); }
+    }
+  }
+  pts.forEach(p => {
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fillStyle = p.side === 'atom' ? `rgba(255,179,92,${p.active ? 0.55 : 0.12})` : `rgba(56,225,255,${p.active ? 0.45 : 0.1})`;
+    ctx.fill();
+  });
+  if (!reduceMotion) rafField = requestAnimationFrame(drawField);
+}
+const heroObs = new IntersectionObserver(entries => {
+  fieldVisible = entries[0].isIntersecting;
+  if (fieldVisible && !rafField) drawField();
+}, { threshold: 0 });
+heroObs.observe(document.querySelector('.hero'));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && fieldVisible && !rafField) drawField(); });
+drawField();
+
+// 头像区域小轨道慢转（模拟持续类旋转，与周围内容互不干扰）
+if (!reduceMotion) {
+  const styleEl = document.createElement('style');
+  styleEl.textContent = '.orbit-nodes { transform-origin: 112px 112px; animation: orbitSpin 64s linear infinite; } @keyframes orbitSpin { to { transform: rotate(360deg); } }';
+  document.head.appendChild(styleEl);
+}
+
+/* =========================================================================
+   6) Command Palette 作品搜索：来源可逆（关闭后焦点还给触发按钮）
+   模拟交互类型：快捷搜索弹窗展开/收回（键盘路径 Ctrl+K / "/" / Esc / ↑↓ / Enter）
+   ========================================================================= */
+const backdrop = document.getElementById('paletteBackdrop');
+const pInput = document.getElementById('paletteInput');
+const pList = document.getElementById('paletteList');
+const openBtn = document.getElementById('openPalette');
+let lastFocused = openBtn, pIdx = 0, pFiltered = [];
+const ALL_ITEMS = [
+  ...PAPERS.map(p => ({ title: p.title, sub: p.sub, url: p.url })),
+  ...WORKS.map(w => ({ title: w.name, sub: w.repo + ' · ' + w.tag, url: w.url })),
+  ...ALL_REPOS.filter(r => !WORKS.some(w => w.repo === r[0])).map(r => ({ title: r[0], sub: r[1], url: r[2] }))
+];
+function renderPalette() {
+  const q = pInput.value.trim().toLowerCase();
+  pFiltered = ALL_ITEMS.filter(it => (it.title + ' ' + it.sub).toLowerCase().includes(q));
+  pIdx = Math.min(pIdx, Math.max(0, pFiltered.length - 1));
+  pList.innerHTML = pFiltered.length
+    ? pFiltered.map((it, i) => `<div class="p-item ${i === pIdx ? 'active' : ''}" data-i="${i}"><span>${it.title}</span><small>${it.sub}</small></div>`).join('')
+    : '<div class="p-item">没有找到匹配作品，换个关键词试试</div>';
+}
+function openPalette() { lastFocused = document.activeElement || openBtn; backdrop.classList.add('open'); pInput.value = ''; pIdx = 0; renderPalette(); setTimeout(() => pInput.focus(), 30); }
+function closePalette() { if (!backdrop.classList.contains('open')) return; backdrop.classList.remove('open'); if (lastFocused && lastFocused.focus) lastFocused.focus(); }
+openBtn.addEventListener('click', openPalette);
+backdrop.addEventListener('click', e => { if (e.target === backdrop) closePalette(); });
+pInput.addEventListener('input', () => { pIdx = 0; renderPalette(); });
+pInput.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); pIdx = Math.min(pIdx + 1, pFiltered.length - 1); renderPalette(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); pIdx = Math.max(pIdx - 1, 0); renderPalette(); }
+  else if (e.key === 'Enter' && pFiltered[pIdx]) { window.open(pFiltered[pIdx].url, '_blank', 'noopener'); closePalette(); }
+  else if (e.key === 'Escape') { e.stopPropagation(); closePalette(); }
+  else if (e.key === 'Tab') { e.preventDefault(); }
+});
+pList.addEventListener('click', e => {
+  const row = e.target.closest('.p-item');
+  if (row && pFiltered[Number(row.dataset.i)]) { window.open(pFiltered[Number(row.dataset.i)].url, '_blank', 'noopener'); closePalette(); }
+});
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); backdrop.classList.contains('open') ? closePalette() : openPalette(); }
+  else if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); openPalette(); }
+  else if (e.key === 'Escape') closePalette();
+});
+</script>
+</body>
+</html>
